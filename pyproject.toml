@@ -1,0 +1,79 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "opencif"
+dynamic = ["version"]
+description = "Read, extract, convert and create Easy CD Creator (CIF) disc images in pure Python."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [
+    { name = "dmang-dev" },
+]
+keywords = ["cif", "easy-cd-creator", "roxio", "adaptec", "disc-image", "iso9660", "joliet", "cd-rom"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: System :: Archiving",
+    "Typing :: Typed",
+]
+# Standard library only.
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "ruff>=0.4",
+    "mypy>=1.5",
+]
+
+[project.scripts]
+opencif = "opencif.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/dmang-dev/openCIF"
+Repository = "https://github.com/dmang-dev/openCIF"
+Issues = "https://github.com/dmang-dev/openCIF/issues"
+Changelog = "https://github.com/dmang-dev/openCIF/blob/main/CHANGELOG.md"
+
+[tool.setuptools.dynamic]
+version = { attr = "opencif.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+opencif = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+markers = [
+    "needs_s0: cross-checks that run SectorZero's s0 (set OPENCIF_S0 to its path)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["RUF001"]  # awkward characters in file names are the point
+
+[tool.mypy]
+python_version = "3.10"
+strict = true

@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint + type-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install dev deps
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Ruff
+        run: ruff check src/ tests/
+      - name: Mypy
+        run: mypy src/opencif
+
+  test:
+    name: Test (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v6
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package + dev deps
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Run tests
+        run: pytest -v
+
+  oracle:
+    # Other programs must agree about the discs; see .github/oracle/cif.sh.
+    name: Cross-check with libmirage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Ubuntu no longer packages libmirage; Debian does (and a libmagic that knows CIF).
+    container: debian:trixie
+    steps:
+      - name: Install libmirage, genisoimage, udftools and bsdtar
+        run: |
+          apt-get update -q
+          apt-get install -y -q --no-install-recommends ca-certificates file genisoimage \
+            gir1.2-mirage-3.2 libarchive-tools libsndfile1 python3 python3-gi udftools
+      - uses: actions/checkout@v6
+      - name: Cross-check
+        run: bash .github/oracle/cif.sh cif-work
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: oracle-logs
+          path: cif-work/log
+          if-no-files-found: warn
+
+  build:
+    name: Build + verify wheel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Build sdist + wheel
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m build
+      - name: Metadata check
+        run: twine check --strict dist/*
+      - name: Verify the wheel installs and round-trips a folder
+        run: |
+          python -m venv /tmp/v
+          /tmp/v/bin/python -m pip install dist/*.whl
+          cd /tmp
+          v/bin/opencif create "$GITHUB_WORKSPACE/src" src.cif
+          v/bin/opencif extract src.cif -o back
+          diff -r "$GITHUB_WORKSPACE/src" back
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/*
