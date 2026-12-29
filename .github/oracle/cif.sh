@@ -52,9 +52,10 @@ echo leaf > src/sub/deeper/leaf.txt
 for i in $(seq 1 120); do echo "$i" > "src/sub/IMG_000$i.JPG"; done
 
 # 1. A disc openCIF builds.
-try create opencif create src built.cif -l "OPENCIF 1"
-try to-iso opencif to-iso built.cif built.iso
+try create opencif create src direct.cif -l "OPENCIF 1"
+try to-iso opencif to-iso direct.cif built.iso
 mirage built
+try same-cif cmp direct.cif built.cif
 mkdir -p bsdtar
 try bsdtar bsdtar -xf built.iso -C bsdtar
 try bsdtar-same diff -r src bsdtar
